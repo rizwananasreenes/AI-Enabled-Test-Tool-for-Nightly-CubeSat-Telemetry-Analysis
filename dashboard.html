@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>CubeSat AI Nightly Test Dashboard</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root {
+      --bg: #050816;
+      --card: #111827;
+      --card-soft: #0b1120;
+      --accent: #a855f7;
+      --accent-soft: #4ade80;
+      --danger: #f97373;
+      --text-main: #f9fafb;
+      --text-muted: #9ca3af;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top, #111827 0, #020617 50%, #000 100%);
+      color: var(--text-main);
+    }
+    h1, h2, h3 {
+      margin: 0;
+    }
+    .page-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+    }
+    .badge {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+    }
+    .btn-primary {
+      border: none;
+      outline: none;
+      cursor: pointer;
+      background: var(--accent);
+      color: white;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 10px 25px rgba(168, 85, 247, 0.4);
+    }
+    .btn-primary:hover { opacity: 0.95; }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 2fr 1.5fr;
+      gap: 18px;
+    }
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: rgba(15, 23, 42, 0.95);
+      border-radius: 16px;
+      padding: 18px 20px;
+      box-shadow: 0 16px 40px rgba(0,0,0,0.6);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+    }
+    .card + .card { margin-top: 12px; }
+
+    .section-title {
+      font-size: 1rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    /* Health bar */
+    .health-label {
+      font-size: 2rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+    }
+    .health-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 10px;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+    .health-bar {
+      margin-top: 12px;
+      width: 100%;
+      height: 14px;
+      border-radius: 999px;
+      background: #020617;
+      overflow: hidden;
+      border: 1px solid rgba(148,163,184,0.45);
+    }
+    .health-bar-inner {
+      height: 100%;
+      width: 0%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #22c55e, #4ade80, #fbbf24, #f97316, #ef4444);
+      transition: width 0.4s ease-out;
+    }
+
+    .list {
+      margin: 8px 0 0;
+      padding-left: 18px;
+      font-size: 0.9rem;
+    }
+    .list li { line-height: 1.5; }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    .pill-bad {
+      background: rgba(248,113,113,0.12);
+      color: #fecaca;
+      border: 1px solid rgba(248,113,113,0.5);
+    }
+    .pill-good {
+      background: rgba(52,211,153,0.12);
+      color: #bbf7d0;
+      border: 1px solid rgba(52,211,153,0.5);
+    }
+
+    /* Parameter grid */
+    .param-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .param-card {
+      background: #020617;
+      border-radius: 12px;
+      padding: 10px 12px;
+      border: 1px solid rgba(51,65,85,0.8);
+    }
+    .param-name {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+    .param-value {
+      margin-top: 6px;
+      font-weight: 700;
+      font-size: 0.98rem;
+    }
+    .param-value.ok { color: #4ade80; }
+    .param-value.warn { color: #facc15; }
+    .param-value.bad { color: #f97373; }
+
+    /* Telemetry box */
+    .telemetry-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+    .telemetry-row span:nth-child(2) {
+      color: var(--text-main);
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div class="page-header">
+    <div>
+      <div class="badge">AI Analysis</div>
+      <h1>Nightly Health Assessment</h1>
+    </div>
+    <button class="btn-primary" onclick="runAINow()">
+      ⚙️ Run AI Analysis
+    </button>
+  </div>
+
+  <div class="layout">
+    <!-- LEFT COLUMN: overall health + anomaly / recommendations -->
+    <div>
+      <div class="card">
+        <div class="section-title">Overall Health Status</div>
+        <div id="health-label" class="health-label">--</div>
+        <div class="health-meta">
+          <span id="health-subtext">Waiting for AI analysis…</span>
+          <span id="health-percent">0%</span>
+        </div>
+        <div class="health-bar">
+          <div id="health-bar-inner" class="health-bar-inner"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <div class="section-title">Detected Anomalies</div>
+          <span id="anomaly-pill" class="pill pill-good">
+            ✓ None
+          </span>
+        </div>
+        <ul id="anomaly-list" class="list">
+          <li>No anomalies detected in the latest analysis run.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <div class="section-title">Recommendations</div>
+        <ul id="recommendation-list" class="list">
+          <li>Run AI analysis after a few telemetry packets are collected.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- RIGHT COLUMN: realtime telemetry + parameter status -->
+    <div>
+      <div class="card">
+        <div class="section-title">Current Telemetry Snapshot</div>
+        <div class="telemetry-row">
+          <span>Packet ID</span><span id="pkt-id">--</span>
+        </div>
+        <div class="telemetry-row">
+          <span>Timestamp</span><span id="pkt-time">--</span>
+        </div>
+        <div class="telemetry-row">
+          <span>CPU Temperature</span><span id="pkt-temp">--</span>
+        </div>
+        <div class="telemetry-row">
+          <span>Battery Voltage</span><span id="pkt-batt">--</span>
+        </div>
+        <div class="telemetry-row">
+          <span>RSSI</span><span id="pkt-rssi">--</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">Parameter Status</div>
+        <div class="param-grid" id="param-grid">
+          <!-- Cards will be filled by JS -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function mapHealthLabel(score) {
+      if (score === null || score === undefined) return ["--", "Waiting for AI analysis…"];
+      if (score >= 80) return ["HEALTHY", "All subsystems within nominal ranges."];
+      if (score >= 60) return ["WARNING", "Minor deviations detected; monitor closely."];
+      return ["CRITICAL", "Multiple parameters out of nominal range."];
+    }
+
+    function statusClass(value) {
+      const v = (value || "").toUpperCase();
+      if (["NORMAL", "GOOD", "STABLE"].includes(v)) return "ok";
+      if (["WARM", "WEAK"].includes(v)) return "warn";
+      return "bad";
+    }
+
+    async function fetchStatus() {
+      try {
+        const res = await fetch("/api/status");
+        const data = await res.json();
+
+        const pkt = data.latest_packet;
+        const health = data.health_score;
+        const anomalies = data.anomalies || [];
+        const recs = data.recommendations || [];
+        const paramStatus = data.parameter_status || {};
+
+        // --- telemetry ---
+        if (pkt) {
+          document.getElementById("pkt-id").textContent = "#" + pkt.packet_id;
+          document.getElementById("pkt-time").textContent =
+            new Date(pkt.timestamp * 1000).toLocaleTimeString();
+          document.getElementById("pkt-temp").textContent =
+            pkt.cpu_temp_C.toFixed(2) + " °C";
+          document.getElementById("pkt-batt").textContent =
+            pkt.battery_V.toFixed(2) + " V";
+          document.getElementById("pkt-rssi").textContent =
+            pkt.rssi_dBm + " dBm";
+        }
+
+        // --- health bar + label ---
+        const [label, subtext] = mapHealthLabel(health);
+        document.getElementById("health-label").textContent = label;
+        document.getElementById("health-subtext").textContent = subtext;
+        document.getElementById("health-percent").textContent =
+          (health != null ? health.toFixed(1) : 0) + "%";
+        document.getElementById("health-bar-inner").style.width =
+          (health != null ? health : 0) + "%";
+
+        // --- anomalies ---
+        const anomalyList = document.getElementById("anomaly-list");
+        const anomalyPill = document.getElementById("anomaly-pill");
+        anomalyList.innerHTML = "";
+
+        if (anomalies.length === 0) {
+          anomalyList.innerHTML =
+            "<li>No anomalies detected in the latest analysis run.</li>";
+          anomalyPill.textContent = "✓ None";
+          anomalyPill.className = "pill pill-good";
+        } else {
+          anomalies.forEach(a => {
+            const li = document.createElement("li");
+            li.textContent = a;
+            anomalyList.appendChild(li);
+          });
+          anomalyPill.textContent = anomalies.length + " issue(s)";
+          anomalyPill.className = "pill pill-bad";
+        }
+
+        // --- recommendations ---
+        const recList = document.getElementById("recommendation-list");
+        recList.innerHTML = "";
+        if (recs.length === 0) {
+          recList.innerHTML =
+            "<li>No immediate corrective actions recommended.</li>";
+        } else {
+          recs.forEach(r => {
+            const li = document.createElement("li");
+            li.textContent = r;
+            recList.appendChild(li);
+          });
+        }
+
+        // --- parameter status grid ---
+        const grid = document.getElementById("param-grid");
+        grid.innerHTML = "";
+        const entries = Object.entries(paramStatus);
+        if (entries.length === 0) {
+          grid.innerHTML = "<div class='param-card'><div class='param-name'>Status</div><div class='param-value'>No data yet</div></div>";
+        } else {
+          for (const [name, value] of entries) {
+            const card = document.createElement("div");
+            card.className = "param-card";
+
+            const title = document.createElement("div");
+            title.className = "param-name";
+            title.textContent = name;
+
+            const val = document.createElement("div");
+            val.className = "param-value " + statusClass(value);
+            val.textContent = value;
+
+            card.appendChild(title);
+            card.appendChild(val);
+            grid.appendChild(card);
+          }
+        }
+      } catch (err) {
+        console.error("Error fetching status:", err);
+      }
+    }
+
+    async function runAINow() {
+      try {
+        await fetch("/api/run_ai_now", { method: "POST" });
+        fetchStatus();
+      } catch (err) {
+        console.error("Error running AI manually:", err);
+      }
+    }
+
+    fetchStatus();
+    setInterval(fetchStatus, 2000);
+  </script>
+</body>
+</html>
