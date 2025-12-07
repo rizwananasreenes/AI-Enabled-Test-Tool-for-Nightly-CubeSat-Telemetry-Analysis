@@ -52,11 +52,14 @@ Built with **Flask + HTML/CSS/JS**, featuring:
 ## 📂 Project Structure
 
 .
-├── app.py # Main Flask app, scheduler, AI logic
-├── telemetry_generator.py # Telemetry generator + binary pack/unpack
-├── telemetry_log.bin # Auto-generated binary log (optional)
-└── templates/
-└── dashboard.html # Interactive dashboard UI
+CubeSat-AI-Nightly-Telemetry-Tool/
+│
+├── app.py                        # Main Flask application, scheduler, AI analysis
+├── telemetry_generator.py         # Telemetry creation + binary packing/unpacking
+├── telemetry_log.bin              # Auto-generated binary telemetry file (optional)
+│
+├── templates/
+│   └── dashboard.html             # Web dashboard UI for telemetry + AI results
 
 ---
 
@@ -74,15 +77,3 @@ The dashboard includes **Run AI Analysis** which:
 - Works anytime (24/7)
 - Immediately analyzes all telemetry in the `.bin` file  
 - Is useful for demos or debugging  
-
-### 💡 Future Improvements
-
-Add trend graphs (temperature, battery over time)
-PDF report generation after nightly test
-Email/SMS alerts for critical anomalies
-Multi-satellite monitoring dashboard
-Use real CubeSat telemetry streams
----
-Copy code
-http://127.0.0.1:5000
-Dashboard auto-refreshes every 2 seconds.
