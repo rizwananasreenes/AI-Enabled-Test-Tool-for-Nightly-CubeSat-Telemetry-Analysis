@@ -49,20 +49,6 @@ Built with **Flask + HTML/CSS/JS**, featuring:
 
 ---
 
-## 📂 Project Structure
-
-.
-CubeSat-AI-Nightly-Telemetry-Tool/
-│
-├── app.py                        # Main Flask application, scheduler, AI analysis
-├── telemetry_generator.py         # Telemetry creation + binary packing/unpacking
-├── telemetry_log.bin              # Auto-generated binary telemetry file (optional)
-│
-├── templates/
-│   └── dashboard.html             # Web dashboard UI for telemetry + AI results
-
----
-
 ## 🧠 How the System Works
 
 ### 📌 Nightly Automation  
